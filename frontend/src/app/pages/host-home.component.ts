@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import type { GamePluginMetadata } from '@partybox/shared/types';
@@ -15,25 +15,25 @@ import { SocketService } from '../core/socket.service';
       <p class="muted">Válassz egy játékot, állítsd be, és vetítsd ki a szobát a TV-re.</p>
     </section>
 
-    @if (loadError) {
+    @if (loadError()) {
       <div class="notice error">
-        {{ loadError }}
+        {{ loadError() }}
         <button class="button secondary" type="button" (click)="loadGames()">Újrapróbálom</button>
       </div>
     }
-    @if (error) {
-      <div class="notice error">{{ error }}</div>
+    @if (error()) {
+      <div class="notice error">{{ error() }}</div>
     }
 
-    @if (loading) {
+    @if (loading()) {
       <div class="panel">Játékok betöltése…</div>
     } @else {
       <section class="game-grid" aria-label="Elérhető játékok">
-        @for (game of games; track game.id) {
+        @for (game of games(); track game.id) {
           <button
             type="button"
             class="game-card"
-            [class.selected]="selectedGameId === game.id"
+            [class.selected]="selectedGameId() === game.id"
             (click)="selectGame(game)"
           >
             <span class="game-icon">🎲</span>
@@ -59,7 +59,7 @@ import { SocketService } from '../core/socket.service';
               <span class="check-field">
                 <input
                   type="checkbox"
-                  [ngModel]="settings[setting.id]"
+                  [ngModel]="settings()[setting.id]"
                   (ngModelChange)="updateSetting(setting.id, $event)"
                 >
                 <span>{{ setting.label }}</span>
@@ -75,12 +75,12 @@ import { SocketService } from '../core/socket.service';
                   [min]="setting.min ?? null"
                   [max]="setting.max ?? null"
                   [step]="setting.step ?? 1"
-                  [ngModel]="settings[setting.id]"
+                  [ngModel]="settings()[setting.id]"
                   (ngModelChange)="updateSetting(setting.id, $event)"
                 >
               } @else if (setting.type === 'select') {
                 <select
-                  [ngModel]="settings[setting.id]"
+                  [ngModel]="settings()[setting.id]"
                   (ngModelChange)="updateSetting(setting.id, $event)"
                 >
                   @for (option of setting.options; track option.value) {
@@ -96,23 +96,23 @@ import { SocketService } from '../core/socket.service';
         <button
           class="button primary full-width"
           type="button"
-          [disabled]="creating"
+          [disabled]="creating()"
           (click)="createRoom()"
         >
-          {{ creating ? 'Szoba létrehozása…' : 'Szoba létrehozása' }}
+          {{ creating() ? 'Szoba létrehozása…' : 'Szoba létrehozása' }}
         </button>
       </section>
     }
   `,
 })
 export class HostHomeComponent implements OnInit {
-  games: ReadonlyArray<GamePluginMetadata> = [];
-  selectedGameId = '';
-  settings: Record<string, string | number | boolean> = {};
-  loading = true;
-  creating = false;
-  loadError = '';
-  error = '';
+  readonly games = signal<ReadonlyArray<GamePluginMetadata>>([]);
+  readonly selectedGameId = signal('');
+  readonly settings = signal<Record<string, string | number | boolean>>({});
+  readonly loading = signal(true);
+  readonly creating = signal(false);
+  readonly loadError = signal('');
+  readonly error = signal('');
 
   constructor(
     private readonly http: HttpClient,
@@ -121,7 +121,7 @@ export class HostHomeComponent implements OnInit {
   ) {}
 
   get selectedGame(): GamePluginMetadata | undefined {
-    return this.games.find((game) => game.id === this.selectedGameId);
+    return this.games().find((game) => game.id === this.selectedGameId());
   }
 
   ngOnInit(): void {
@@ -129,51 +129,53 @@ export class HostHomeComponent implements OnInit {
   }
 
   loadGames(): void {
-    this.loading = true;
-    this.loadError = '';
+    this.loading.set(true);
+    this.loadError.set('');
     this.http.get<ReadonlyArray<GamePluginMetadata>>('/api/games').subscribe({
       next: (games) => {
-        this.games = games;
-        this.loading = false;
-        if (!this.selectedGameId && games.length > 0) {
+        this.games.set(games);
+        this.loading.set(false);
+        if (!this.selectedGameId() && games.length > 0) {
           this.selectGame(games[0]);
         }
       },
       error: () => {
-        this.loading = false;
-        this.loadError = 'Nem sikerült betölteni a játékokat. Ellenőrizd, hogy fut-e a backend.';
+        this.loading.set(false);
+        this.loadError.set('Nem sikerült betölteni a játékokat. Ellenőrizd, hogy fut-e a backend.');
       },
     });
   }
 
   selectGame(game: GamePluginMetadata): void {
-    this.selectedGameId = game.id;
-    this.settings = {};
+    this.selectedGameId.set(game.id);
+    const settings: Record<string, string | number | boolean> = {};
     for (const setting of game.settingsSchema) {
       if (setting.default !== undefined) {
-        this.settings[setting.id] = setting.default;
+        settings[setting.id] = setting.default;
       }
     }
-    this.error = '';
+    this.settings.set(settings);
+    this.error.set('');
   }
 
   updateSetting(id: string, value: string | number | boolean): void {
-    this.settings[id] = value;
+    this.settings.update((settings) => ({ ...settings, [id]: value }));
   }
 
   async createRoom(): Promise<void> {
-    if (!this.selectedGameId) {
+    const gameId = this.selectedGameId();
+    if (!gameId) {
       return;
     }
-    this.creating = true;
-    this.error = '';
+    this.creating.set(true);
+    this.error.set('');
     try {
-      await this.socket.createRoom(this.selectedGameId, this.settings);
+      await this.socket.createRoom(gameId, this.settings());
       await this.router.navigateByUrl('/host/lobby');
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Nem sikerült létrehozni a szobát.';
+      this.error.set(error instanceof Error ? error.message : 'Nem sikerült létrehozni a szobát.');
     } finally {
-      this.creating = false;
+      this.creating.set(false);
     }
   }
 }

@@ -1,8 +1,11 @@
 import { Component, effect, signal } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { SocketService } from '../core/socket.service';
 import { ResultsBoardComponent } from './results-board.component';
+import { getGameUiPlugin } from '../games/game-ui-registry.js';
+import type { Type } from '@angular/core';
 
 interface SavedPlayerSession {
   name: string;
@@ -14,7 +17,7 @@ const AVATARS = ['🐱', '🐸', '🦊', '🐼', '🐙', '🦄', '🐵', '🐧']
 
 @Component({
   standalone: true,
-  imports: [FormsModule, ResultsBoardComponent],
+  imports: [FormsModule, NgComponentOutlet, ResultsBoardComponent],
   template: `
     <section class="player-page">
       @if (socket.roomState()?.status === 'results') {
@@ -22,23 +25,14 @@ const AVATARS = ['🐱', '🐸', '🦊', '🐼', '🐙', '🦄', '🐵', '🐧']
           <app-results-board [results]="socket.results() ?? []" />
         </div>
       } @else if (socket.roomState()?.status === 'playing') {
-        <div class="panel player-game">
-          <p class="eyebrow">JÁTÉK FOLYAMATBAN</p>
-          <h1>Demo / Teszt</h1>
-          @if (playerState(); as state) {
-            <p class="muted">{{ state.message }}</p>
-            <p class="game-settings">Körök: {{ state.rounds }}</p>
-            @if (state.isReady) {
-              <div class="notice success">Készen állsz, várd meg az eredményt!</div>
-            } @else {
-              <button class="button primary full-width" type="button" (click)="markReady()">
-                Készen vagyok
-              </button>
-            }
-          } @else {
-            <p class="muted">Játékadatok betöltése…</p>
-          }
-        </div>
+        @if (playerComponent; as component) {
+          <ng-container *ngComponentOutlet="component" />
+        } @else {
+          <div class="panel player-game">
+            <h1>A játék felülete nem érhető el</h1>
+            <p class="muted">Ehhez a játékhoz nincs regisztrált mobil komponens.</p>
+          </div>
+        }
       } @else if (joined()) {
         <div class="panel waiting-card">
           <div class="player-avatar large">{{ avatar }}</div>
@@ -119,24 +113,9 @@ export class PlayerClientComponent {
     });
   }
 
-  playerState(): { isReady: boolean; message: string; rounds: number } | null {
-    const value = this.socket.playerGameState();
-    if (typeof value !== 'object' || value === null) {
-      return null;
-    }
-    const state = value as Record<string, unknown>;
-    if (
-      typeof state['isReady'] !== 'boolean' ||
-      typeof state['message'] !== 'string' ||
-      typeof state['rounds'] !== 'number'
-    ) {
-      return null;
-    }
-    return {
-      isReady: state['isReady'],
-      message: state['message'],
-      rounds: state['rounds'],
-    };
+  get playerComponent(): Type<unknown> | null {
+    const gameId = this.socket.roomState()?.activeGameId;
+    return gameId ? getGameUiPlugin(gameId)?.playerComponent ?? null : null;
   }
 
   async join(): Promise<void> {
@@ -161,11 +140,6 @@ export class PlayerClientComponent {
     } finally {
       this.joining = false;
     }
-  }
-
-  markReady(): void {
-    this.socket.clearError();
-    this.socket.submitAction({ type: 'ready' });
   }
 
   private readSavedSession(): SavedPlayerSession | null {
@@ -210,6 +184,11 @@ export class PlayerClientComponent {
   }
 
   private storageKey(): string {
-    return `partybox.playerSession:${this.roomCode}`;
+    let tabId = sessionStorage.getItem('partybox.playerTabId');
+    if (!tabId) {
+      tabId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      sessionStorage.setItem('partybox.playerTabId', tabId);
+    }
+    return `partybox.playerSession:${this.roomCode}:${tabId}`;
   }
 }

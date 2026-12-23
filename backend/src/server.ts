@@ -66,6 +66,16 @@ function emitGameViews(roomCode: string): void {
   }
 }
 
+rooms.subscribe((event) => {
+  if (event.type === 'game-updated') {
+    emitRoomState(event.roomCode);
+    emitGameViews(event.roomCode);
+    return;
+  }
+  emitRoomState(event.roomCode);
+  io.to(event.roomCode).emit('game:results', event.results);
+});
+
 io.on('connection', (socket) => {
   socket.on('room:create', async (payload, ack) => {
     try {
@@ -153,24 +163,6 @@ io.on('connection', (socket) => {
     try {
       rooms.startGame(roomCode, socket.id);
       ack({ ok: true, data: null });
-      emitRoomState(roomCode);
-      emitGameViews(roomCode);
-    } catch (error) {
-      ack({ ok: false, error: failureMessage(error) });
-    }
-  });
-
-  socket.on('game:finish', (ack) => {
-    const roomCode = socket.data.roomCode;
-    if (!roomCode) {
-      ack({ ok: false, error: 'Nincs aktív szoba.' });
-      return;
-    }
-    try {
-      const results = rooms.finishGame(roomCode, socket.id);
-      ack({ ok: true, data: null });
-      emitRoomState(roomCode);
-      io.to(roomCode).emit('game:results', results);
     } catch (error) {
       ack({ ok: false, error: failureMessage(error) });
     }
@@ -184,11 +176,6 @@ io.on('connection', (socket) => {
     }
     try {
       rooms.handleAction(roomCode, playerId, action);
-      socket.emit('game:player-state', rooms.getPlayerGameState(roomCode, playerId));
-      io.to(rooms.getHostSocketId(roomCode)).emit(
-        'game:host-state',
-        rooms.getHostGameState(roomCode),
-      );
     } catch (error) {
       socket.emit('room:error', { message: failureMessage(error) });
     }

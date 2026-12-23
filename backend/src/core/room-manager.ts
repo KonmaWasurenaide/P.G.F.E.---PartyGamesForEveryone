@@ -26,12 +26,22 @@ interface Room {
   results?: ReadonlyArray<GameResult>;
 }
 
+export type RoomManagerEvent =
+  | { type: 'game-updated'; roomCode: string }
+  | { type: 'game-finished'; roomCode: string; results: ReadonlyArray<GameResult> };
+
 const ROOM_CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 export class RoomManager {
   private readonly rooms = new Map<string, Room>();
+  private readonly listeners = new Set<(event: RoomManagerEvent) => void>();
 
   constructor(private readonly games: GameRegistry) {}
+
+  subscribe(listener: (event: RoomManagerEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
 
   createRoom(gameId: string, settings: GameSettings, hostSocketId: string): string {
     const game = this.games.createGame(gameId);
@@ -119,10 +129,14 @@ export class RoomManager {
       throw new Error(`A játékhoz ${game.minPlayers}–${game.maxPlayers} játékos szükséges.`);
     }
 
-    game.init(players, room.settings);
+    room.game?.dispose();
     room.game = game;
     room.status = 'playing';
     room.results = undefined;
+    game.init(players, room.settings, {
+      onStateChanged: () => this.publish({ type: 'game-updated', roomCode }),
+      onGameEnded: () => this.completeGame(room),
+    });
   }
 
   handleAction(roomCode: string, playerId: string, action: unknown): void {
@@ -136,18 +150,9 @@ export class RoomManager {
     room.game.handleAction(playerId, action);
   }
 
-  finishGame(roomCode: string, socketId: string): ReadonlyArray<GameResult> {
-    const room = this.getHostRoom(roomCode, socketId);
-    if (room.status !== 'playing' || !room.game) {
-      throw new Error('Nincs befejezhető játék.');
-    }
-    room.status = 'results';
-    room.results = room.game.getResults();
-    return room.results;
-  }
-
   closeRoom(roomCode: string, socketId: string): void {
-    this.getHostRoom(roomCode, socketId);
+    const room = this.getHostRoom(roomCode, socketId);
+    room.game?.dispose();
     this.rooms.delete(roomCode);
   }
 
@@ -208,6 +213,26 @@ export class RoomManager {
       throw new Error('Ehhez a művelethez a házigazda jogosultsága szükséges.');
     }
     return room;
+  }
+
+  private completeGame(room: Room): void {
+    if (room.status !== 'playing' || !room.game) {
+      return;
+    }
+    room.status = 'results';
+    room.results = room.game.getResults();
+    room.game.dispose();
+    this.publish({
+      type: 'game-finished',
+      roomCode: room.code,
+      results: room.results,
+    });
+  }
+
+  private publish(event: RoomManagerEvent): void {
+    for (const listener of this.listeners) {
+      listener(event);
+    }
   }
 
   private toPublicPlayer(player: RoomPlayer): Player {

@@ -67,11 +67,7 @@ export class SocketService {
   }
 
   startGame(): Promise<null> {
-    return this.acknowledgedAction('game:start');
-  }
-
-  finishGame(): Promise<null> {
-    return this.acknowledgedAction('game:finish');
+    return this.acknowledgedAction();
   }
 
   submitAction(action: unknown): void {
@@ -87,12 +83,10 @@ export class SocketService {
     this.clearError();
   }
 
-  private acknowledgedAction(
-    event: 'game:start' | 'game:finish',
-  ): Promise<null> {
+  private acknowledgedAction(): Promise<null> {
     this.clearError();
     return new Promise((resolve, reject) => {
-      this.socket.timeout(5_000).emit(event, (error, result) => {
+      this.socket.timeout(5_000).emit('game:start', (error, result) => {
         this.resolveAck(error, result, resolve, reject);
       });
     });

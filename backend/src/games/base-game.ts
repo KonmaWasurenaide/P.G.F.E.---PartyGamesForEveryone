@@ -6,9 +6,19 @@ import type {
 } from '@partybox/shared/types';
 
 export interface GameEngine extends GamePluginMetadata {
-  init(players: ReadonlyArray<Player>, settings: GameSettings): void;
+  init(
+    players: ReadonlyArray<Player>,
+    settings: GameSettings,
+    hooks: GameEngineHooks,
+  ): void;
   handleAction(playerId: string, action: unknown): void;
   getHostState(): unknown;
   getPlayerState(playerId: string): unknown;
   getResults(): ReadonlyArray<GameResult>;
+  dispose(): void;
+}
+
+export interface GameEngineHooks {
+  onStateChanged(): void;
+  onGameEnded(): void;
 }

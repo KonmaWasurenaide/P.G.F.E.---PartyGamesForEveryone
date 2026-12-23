@@ -1,12 +1,12 @@
 import type { GamePluginMetadata, GameSettings, SettingSchema } from '@partybox/shared/types';
-import { DemoTestGame } from '../games/demo-test/demo-test-game.js';
+import { WhoWroteThisGame } from '../games/who-wrote-this/who-wrote-this-game.js';
 import type { GameEngine } from '../games/base-game.js';
 
 export class GameRegistry {
   private readonly constructors = new Map<string, () => GameEngine>();
 
   constructor() {
-    this.register(() => new DemoTestGame());
+    this.register(() => new WhoWroteThisGame());
   }
 
   register(createGame: () => GameEngine): void {

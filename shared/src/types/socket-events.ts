@@ -23,7 +23,6 @@ export interface ClientToServerEvents {
   'room:leave': () => void;
   'room:close': () => void;
   'game:start': (ack: (result: SocketAck<null>) => void) => void;
-  'game:finish': (ack: (result: SocketAck<null>) => void) => void;
   'game:action': (payload: { action: unknown }) => void;
 }
 
