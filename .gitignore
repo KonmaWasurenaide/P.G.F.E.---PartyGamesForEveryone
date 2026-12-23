@@ -179,3 +179,31 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+# Node.js / TypeScript / Angular
+node_modules/
+.angular/
+coverage/
+.nyc_output/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local environment and editor files
+.env.*
+!.env.example
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.code-workspace
+
+# Local Docker overrides
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+
+# Operating system files
+.DS_Store
+Thumbs.db

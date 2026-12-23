@@ -1,0 +1,32 @@
+
+1. „Haver-tőzsde” (Bennfentes kereskedés)
+
+• Lényeg: Minden játékos saját maga egy-egy „részvény” a TV-n megjelenő tőzsdén, és mindenki kap 1000 játékpénzt a telefonjára.
+• Menet: A TV-n megjelenik egy villámfeladat (pl. „Melyikőtök tudja 15 másodperc alatt a legtöbb európai fővárost felsorolni?” vagy „Kinek van a legkevesebb akkumulátora most a telefonján?”). Mielőtt kiderülne az eredmény, 10 másodpercig mindenki titokban fogad (részvényt vesz) a telefonján arra, szerinte ki fog nyerni.
+• Csavar: Időnként jönnek „hírek” a TV-n, amik manipulálják az árfolyamot (pl. „Botrány! XY-nak feleződik az értéke, hacsak nem mond 3 jó tulajdonságot magáról”).
+
+2. „A Hazugságvizsgáló” ( élő kamukereső)
+
+• Lényeg: A telefon szenzorait vagy egyszerű válaszgombjait használó pszichológiai játék.
+• Menet: A TV kisorsol egy „Vallatót” és egy „Gyanúsítottat”. A Gyanúsított a telefonján kap egy titkos utasítást: IGAZAT KELL MONDANOD vagy HAZUDNOD KELL. A TV feldob egy kínos kérdést (pl. „Loptál már el valamit boltból?” vagy „Kit tartasz a legrosszabb sofőrnek a szobából?”), a Gyanúsított élőben válaszol a szobában, a többiek pedig a telefonjukon megszavazzák, hogy igazat mondott-e vagy hazudott.
+• Csavar: Ha a Gyanúsítottnak hazudnia kellett, de elhitték neki, rengeteg pontot kap.
+
+
+3. Személyes és társaság-specifikus játékok
+3.a
+• Ki írta ezt? (Titkos vallomások): A TV-n megjelenik egy kérdés (pl. „Mi volt a legcikibb dolog, amit gyerekkorodban ettél?” vagy „Kit vinnél magaddal egy lakatlan szigetre a szobából?”). Mindenki névtelenül válaszol a telefonján, majd a válaszok megjelennek a TV-n, és a telefonotokon össze kell párosítanotok, melyik mondat kihez tartozik.
+3.b
+• Bírósági tárgyalás: A TV-n megjelenik egy abszurd vád két játékos között (pl. „A vádlott ellopta az utolsó szelet pizzát”). Két kijelölt játékosnak a telefonján kell megírnia a védő- és a vádbeszédet 3 mondatban, a többiek pedig az esküdtszékként a telefonjukon döntenek a bűnösségről.
+
+4. „Telefonos Időbomba” (Ketyegő lánc)
+
+• Lényeg: A telefonok fizikailag vándorolnak, vagy a kijelzőn látható visszaszámláló adja a feszültséget.
+• Menet: A TV-n elindul egy ketyegő bomba (random, 45 és 90 másodperc közötti időzítővel, amit senki nem lát pontosan). Egyvalaki telefonján villog a bomba, és kap egy gyors kategóriát (pl. „Dolgok, amik hidegek”). Miután hangosan mondott egyet, a telefonján megnyomja a „Továbbküldés” gombot, és a bomba átugrik a TV-n kisorsolt következő játékos telefonjára (aki rezgéssel jelzi, hogy nála van).
+• Csavar: Akinél felrobban a telefon, az veszít egy életet.
+
+
+6. „Hang-szobrász / Effekt-mester”
+
+• Lényeg: A telefon mikrofonját és hangszóróját használó kreatív játék.
+• Menet: A TV-n megjelenik egy néma animáció vagy szituáció (pl. „Egy űrhajós épp rálép egy idegen bolygóra, de beleesik egy kráterbe” vagy „Valaki megpróbál halkan kiosonni a konyhába éjfélkor”). Mindenkinek a telefonján van egy „Felvétel” gomb (max. 5 másodperc), amivel szájjal vagy tárgyakkal hangeffekteket kell felvennie.
+• Csavar: A szerver összegyűjti a hangokat, lejátssza a TV-n az animációt mindenki saját hangalámondásával egymás után, a társaság pedig szavaz a legviccesebbre.
