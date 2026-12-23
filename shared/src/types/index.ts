@@ -1,6 +1,6 @@
 export type { GamePluginMetadata } from './game-plugin-metadata.js';
 export type { Player, PlayerToken } from './player.js';
-export type { RoomState, RoomStatus } from './room-state.js';
+export type { GameResult, RoomState, RoomStatus } from './room-state.js';
 export type {
   BooleanSettingSchema,
   GameSettings,

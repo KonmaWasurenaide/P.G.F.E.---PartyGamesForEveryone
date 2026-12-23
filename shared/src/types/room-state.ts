@@ -8,3 +8,10 @@ export interface RoomState {
   players: ReadonlyArray<Player>;
   activeGameId?: string;
 }
+
+export interface GameResult {
+  playerId: string;
+  playerName: string;
+  score: number;
+  rank: number;
+}

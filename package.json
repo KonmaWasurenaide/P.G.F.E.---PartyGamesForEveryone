@@ -8,6 +8,14 @@
     "frontend"
   ],
   "scripts": {
-    "build:shared": "npm run build --workspace @partybox/shared"
+    "build:shared": "npm run build --workspace @partybox/shared",
+    "build:backend": "npm run build --workspace @partybox/backend",
+    "build:frontend": "npm run build --workspace @partybox/frontend",
+    "build": "npm run build:shared && npm run build:backend && npm run build:frontend",
+    "dev:backend": "npm run build:shared && npm run dev --workspace @partybox/backend",
+    "dev:frontend": "npm run build:shared && npm run start --workspace @partybox/frontend"
+  },
+  "overrides": {
+    "vite": "^7.3.8"
   }
 }

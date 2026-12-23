@@ -1,6 +1,6 @@
 import type { GameSettings } from './setting-schema.js';
 import type { PlayerToken } from './player.js';
-import type { RoomState } from './room-state.js';
+import type { GameResult, RoomState } from './room-state.js';
 
 export type SocketAck<T> =
   | { ok: true; data: T }
@@ -18,10 +18,12 @@ export interface ClientToServerEvents {
       avatar: string;
       playerToken?: PlayerToken;
     },
-    ack: (result: SocketAck<{ playerToken: PlayerToken }>) => void,
+    ack: (result: SocketAck<{ playerToken: PlayerToken; playerId: string }>) => void,
   ) => void;
   'room:leave': () => void;
-  'game:start': () => void;
+  'room:close': () => void;
+  'game:start': (ack: (result: SocketAck<null>) => void) => void;
+  'game:finish': (ack: (result: SocketAck<null>) => void) => void;
   'game:action': (payload: { action: unknown }) => void;
 }
 
@@ -29,7 +31,7 @@ export interface ServerToClientEvents {
   'room:state': (state: RoomState) => void;
   'game:host-state': (state: unknown) => void;
   'game:player-state': (state: unknown) => void;
-  'game:results': (results: unknown) => void;
+  'game:results': (results: ReadonlyArray<GameResult>) => void;
   'room:error': (error: { message: string }) => void;
 }
 
@@ -40,6 +42,7 @@ export interface InterServerEvents {
 export interface SocketData {
   roomCode?: string;
   playerId?: string;
+  isHost?: boolean;
 }
 
 export interface SocketEvents {
