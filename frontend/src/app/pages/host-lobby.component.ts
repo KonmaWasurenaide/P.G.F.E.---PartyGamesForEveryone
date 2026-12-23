@@ -27,7 +27,7 @@ import { SocketService } from '../core/socket.service';
               <input
                 name="hostUrl"
                 type="url"
-                placeholder="http://192.168.1.10:4200"
+                placeholder="http://123.456.7.89:4200"
                 [(ngModel)]="hostUrlInput"
               >
             </label>
@@ -150,7 +150,7 @@ export class HostLobbyComponent {
       this.error.set('');
       void this.updateQrCode();
     } catch {
-      this.error.set('Adj meg egy érvényes címet, például: http://192.168.1.10:4200');
+      this.error.set('Adj meg egy érvényes címet, például: http://123.456.7.10:4200');
     }
   }
 

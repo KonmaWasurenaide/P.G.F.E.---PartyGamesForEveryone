@@ -11,8 +11,16 @@ import { SocketService } from '../core/socket.service';
   template: `
     <section class="hero">
       <p class="eyebrow">HÁZIGAZDAI NÉZET</p>
-      <h1>Indulhat a játék?</h1>
-      <p class="muted">Válassz egy játékot, állítsd be, és vetítsd ki a szobát a TV-re.</p>
+      @if (selectedGame; as game) {
+        <button class="button secondary" type="button" (click)="backToGames()">
+          ← Vissza a játékokhoz
+        </button>
+        <h1>{{ game.name }} beállításai</h1>
+        <p class="muted">Állítsd be a játékot, majd hozd létre a szobát.</p>
+      } @else {
+        <h1>Válassz játékot</h1>
+        <p class="muted">Válassz egy játékot, amelyet együtt játszhattok a TV előtt.</p>
+      }
     </section>
 
     @if (loadError()) {
@@ -25,33 +33,12 @@ import { SocketService } from '../core/socket.service';
       <div class="notice error">{{ error() }}</div>
     }
 
-    @if (loading()) {
-      <div class="panel">Játékok betöltése…</div>
-    } @else {
-      <section class="game-grid" aria-label="Elérhető játékok">
-        @for (game of games(); track game.id) {
-          <button
-            type="button"
-            class="game-card"
-            [class.selected]="selectedGameId() === game.id"
-            (click)="selectGame(game)"
-          >
-            <span class="game-icon">🎲</span>
-            <span class="game-title">{{ game.name }}</span>
-            <span class="muted">{{ game.description }}</span>
-            <span class="game-meta">{{ game.minPlayers }}–{{ game.maxPlayers }} játékos</span>
-          </button>
-        } @empty {
-          <div class="panel">Jelenleg nincs elérhető játék.</div>
-        }
-      </section>
-    }
-
     @if (selectedGame; as game) {
       <section class="panel settings-panel">
         <div>
           <p class="eyebrow">JÁTÉKBEÁLLÍTÁSOK</p>
-          <h2>{{ game.name }}</h2>
+          <p class="muted">{{ game.description }}</p>
+          <p class="game-meta">{{ game.minPlayers }}–{{ game.maxPlayers }} játékos</p>
         </div>
         @for (setting of game.settingsSchema; track setting.id) {
           <label class="field">
@@ -102,6 +89,26 @@ import { SocketService } from '../core/socket.service';
           {{ creating() ? 'Szoba létrehozása…' : 'Szoba létrehozása' }}
         </button>
       </section>
+    } @else if (loading()) {
+      <div class="panel">Játékok betöltése…</div>
+    } @else {
+      <section class="game-grid" aria-label="Elérhető játékok">
+        @for (game of games(); track game.id) {
+          <button
+            type="button"
+            class="game-card"
+            (click)="selectGame(game)"
+            [attr.aria-label]="game.name + ', ' + game.minPlayers + '–' + game.maxPlayers + ' játékos'"
+          >
+            <span class="game-icon">🎲</span>
+            <span class="game-title">{{ game.name }}</span>
+            <span class="muted">{{ game.description }}</span>
+            <span class="game-meta">{{ game.minPlayers }}–{{ game.maxPlayers }} játékos</span>
+          </button>
+        } @empty {
+          <div class="panel">Jelenleg nincs elérhető játék.</div>
+        }
+      </section>
     }
   `,
 })
@@ -135,8 +142,9 @@ export class HostHomeComponent implements OnInit {
       next: (games) => {
         this.games.set(games);
         this.loading.set(false);
-        if (!this.selectedGameId() && games.length > 0) {
-          this.selectGame(games[0]);
+        if (!games.some((game) => game.id === this.selectedGameId())) {
+          this.selectedGameId.set('');
+          this.settings.set({});
         }
       },
       error: () => {
@@ -155,6 +163,12 @@ export class HostHomeComponent implements OnInit {
       }
     }
     this.settings.set(settings);
+    this.error.set('');
+  }
+
+  backToGames(): void {
+    this.selectedGameId.set('');
+    this.settings.set({});
     this.error.set('');
   }
 
