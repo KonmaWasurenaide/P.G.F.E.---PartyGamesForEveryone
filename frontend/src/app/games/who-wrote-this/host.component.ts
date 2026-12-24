@@ -2,76 +2,131 @@ import { Component, DestroyRef, effect } from '@angular/core';
 import { AudioService } from '../../core/audio.service';
 import { CountdownService } from '../../core/countdown.service';
 import { SocketService } from '../../core/socket.service';
-import type {
-  AnonymousAnswer,
-  RevealedAnswer,
-  WhoWroteThisHostState,
-} from './state';
+import { parseHostState, type WhoWroteThisHostState } from './state';
 
 @Component({
   standalone: true,
   styleUrl: './who-wrote-this.css',
   template: `
-    <section class="panel game-screen">
+    <section class="panel game-screen wwt-host">
       <p class="eyebrow">A JÁTÉK FOLYAMATBAN</p>
       <h1>Ki írta ezt?</h1>
-      @if (socket.error()) {
-        <div class="notice error">{{ socket.error() }}</div>
-      }
-
       @if (state; as current) {
-        <p class="game-settings">{{ current.roundNumber }}. kör / {{ current.totalRounds }}</p>
+        <p class="game-settings">
+          {{ current.roundNumber }}. kör / {{ current.totalRounds }}
+        </p>
         <h2 class="question">{{ current.question }}</h2>
-        @if (current.phase !== 'revealing') {
-          <p class="timer">Hátralévő idő: <strong>{{ remainingSeconds }}</strong> mp</p>
+        @if (current.totalDurationMs > 0) {
+          <div class="countdown-block">
+            <p class="timer">Hátralévő idő: <strong>{{ remainingSeconds }}</strong> mp</p>
+            <div class="countdown-track" role="progressbar"
+              [attr.aria-valuenow]="remainingSeconds"
+              [attr.aria-valuemax]="Math.ceil(current.totalDurationMs / 1000)">
+              <span [style.width.%]="countdown.progress() * 100"></span>
+            </div>
+          </div>
         }
 
         @switch (current.phase) {
-          @case ('answering') {
+          @case ('WRITING') {
             <p class="muted">
-              Válaszok beküldve: {{ current.submittedCount }} / {{ current.playerCount }}
+              Beküldve: {{ current.submittedCount }} / {{ current.playerCount }}
             </p>
-            <p class="muted">A játékosok névtelenül válaszolnak a telefonjukon.</p>
-          }
-          @case ('guessing') {
-            <p class="muted">
-              Tippek beküldve: {{ current.submittedGuessCount }} / {{ current.totalGuessCount }}
-            </p>
-            <div class="answer-list">
-              @for (answer of current.answers; track answer.id) {
-                <article class="answer-card">{{ answer.text }}</article>
+            <div class="writing-player-list">
+              @for (player of current.players; track player.id) {
+                <div class="writing-player" [class.ready]="player.isReady">
+                  <span class="player-avatar">{{ player.avatar }}</span>
+                  <span>{{ player.name }}</span>
+                  <span class="ready-indicator" [attr.aria-label]="player.isReady ? 'Kész' : 'Ír'">
+                    {{ player.isReady ? '✓' : '…' }}
+                  </span>
+                </div>
               }
             </div>
+            <p class="muted">A játékosok a telefonjukon írják be a válaszaikat.</p>
           }
-          @case ('revealing') {
-            <p class="muted">Kiderül, ki írta az egyes válaszokat.</p>
-            <div class="answer-list">
-              @for (answer of current.answers; track answer.id) {
-                <article class="answer-card reveal-card">
-                  <p>„{{ answer.text }}”</p>
-                  <strong>{{ answer.playerName }}</strong>
-                  @if (answer.correctGuessers.length > 0) {
-                    <small>Jól tippelt: {{ answer.correctGuessers.join(', ') }}</small>
-                  } @else {
-                    <small>Még senki sem találta el.</small>
-                  }
-                </article>
+          @case ('GUESSING_SINGLE') {
+            <p class="answer-position">
+              {{ current.currentAnswerIndex }} / {{ current.totalAnswers }} válasz
+            </p>
+            <article class="answer-card answer-card-large">
+              <p>„{{ current.answer.text }}”</p>
+            </article>
+            <p class="muted">
+              Tippek: {{ current.submittedGuessCount }} / {{ current.totalGuessCount }}
+            </p>
+            <p class="muted">Ki írta ezt? Szavazzatok a telefonotokon!</p>
+          }
+          @case ('REVEAL_SINGLE') {
+            <p class="answer-position">
+              {{ current.currentAnswerIndex }} / {{ current.totalAnswers }} válasz
+            </p>
+            <article class="answer-card answer-card-large reveal-card">
+              <p>„{{ current.answer.text }}”</p>
+              <h2>{{ current.answer.playerAvatar }} {{ current.answer.playerName }}</h2>
+              @if (current.answer.authorBonus > 0) {
+                <p class="points-earned">Álcázásért +{{ current.answer.authorBonus }} pont</p>
+              }
+            </article>
+            <div class="vote-reveal-list">
+              @for (vote of current.answer.votes; track vote.playerId) {
+                <div class="vote-reveal-row" [class.correct-vote]="vote.isCorrect">
+                  <span>{{ vote.playerAvatar }} {{ vote.playerName }}</span>
+                  <span>{{ vote.isCorrect ? '✓' : '✗' }}</span>
+                  <span>{{ vote.guessedPlayerName }}</span>
+                  <strong>{{ vote.pointsEarned > 0 ? '+' + vote.pointsEarned : '0' }}</strong>
+                </div>
+              } @empty {
+                <p class="muted">Erre a válaszra senki sem szavazott.</p>
               }
             </div>
-            <p class="muted">A következő kör néhány másodperc múlva indul.</p>
+            <button class="button secondary" type="button" [disabled]="controlBusy"
+              (click)="sendControl('NEXT')">
+              Következő válasz
+            </button>
+          }
+          @case ('ROUND_SUMMARY') {
+            @if (current.summaryMessage) {
+              <p class="notice success">{{ current.summaryMessage }}</p>
+            }
+            <h2>Kör végi eredmény</h2>
+            <ol class="round-standings">
+              @for (standing of current.standings; track standing.playerId) {
+                <li class="standing-row">
+                  <span class="result-rank">{{ standing.rank }}.</span>
+                  <span class="standing-avatar">{{ standing.avatar }}</span>
+                  <span class="standing-name">{{ standing.playerName }}</span>
+                  <span class="standing-round-score">
+                    {{ standing.roundScore > 0 ? '+' : '' }}{{ standing.roundScore }}
+                  </span>
+                  <strong>{{ standing.score }} pont</strong>
+                </li>
+              }
+            </ol>
+            <p class="muted">A következő kört a házigazda vagy a VIP indítja.</p>
+            <button class="button primary full-width" type="button" [disabled]="controlBusy"
+              (click)="sendControl('NEXT_ROUND')">
+              {{ current.canStartNextRound ? 'Következő kör' : 'Végeredmény mutatása' }}
+            </button>
           }
         }
       } @else {
         <p class="muted">A játékadatok betöltése…</p>
       }
+      @if (socket.error()) {
+        <div class="notice error">{{ socket.error() }}</div>
+      }
     </section>
   `,
 })
 export class WhoWroteThisHostComponent {
+  readonly Math = Math;
+  controlBusy = false;
   private timerKey = '';
   private lastTickSecond = -1;
   private previousPhase = '';
-  private previousSubmittedCount = 0;
+  private previousAnswerIndex = 0;
+  private previousSubmissionCount = 0;
 
   constructor(
     readonly socket: SocketService,
@@ -86,7 +141,11 @@ export class WhoWroteThisHostComponent {
         return;
       }
 
-      const key = `${current.roundNumber}:${current.phase}`;
+      const answerIndex =
+        current.phase === 'GUESSING_SINGLE' || current.phase === 'REVEAL_SINGLE'
+          ? current.currentAnswerIndex
+          : 0;
+      const key = `${current.roundNumber}:${current.phase}:${answerIndex}`;
       if (key !== this.timerKey) {
         this.timerKey = key;
         this.lastTickSecond = -1;
@@ -99,7 +158,7 @@ export class WhoWroteThisHostComponent {
 
       const seconds = this.remainingSeconds;
       if (
-        (current.phase === 'answering' || current.phase === 'guessing') &&
+        current.totalDurationMs > 0 &&
         seconds > 0 &&
         seconds <= 5 &&
         seconds !== this.lastTickSecond
@@ -107,18 +166,28 @@ export class WhoWroteThisHostComponent {
         this.lastTickSecond = seconds;
         this.audio.playEffect('tick');
       }
-      if (current.phase === 'revealing' && this.previousPhase !== 'revealing') {
+      if (
+        current.phase === 'REVEAL_SINGLE' &&
+        (this.previousPhase !== current.phase || this.previousAnswerIndex !== answerIndex)
+      ) {
         this.audio.playEffect('reveal');
       }
+      const submittedCount =
+        current.phase === 'WRITING'
+          ? current.submittedCount
+          : current.phase === 'GUESSING_SINGLE'
+            ? current.submittedGuessCount
+            : 0;
       if (
-        current.phase === 'answering' &&
-        current.submittedCount > this.previousSubmittedCount
+        current.phase === this.previousPhase &&
+        (current.phase === 'WRITING' || current.phase === 'GUESSING_SINGLE') &&
+        submittedCount > this.previousSubmissionCount
       ) {
         this.audio.playEffect('submit');
       }
       this.previousPhase = current.phase;
-      this.previousSubmittedCount =
-        current.phase === 'answering' ? current.submittedCount : 0;
+      this.previousAnswerIndex = answerIndex;
+      this.previousSubmissionCount = submittedCount;
     });
   }
 
@@ -129,130 +198,19 @@ export class WhoWroteThisHostComponent {
   get remainingSeconds(): number {
     return Math.max(0, Math.ceil(this.countdown.remainingMs() / 1000));
   }
-}
 
-function parseHostState(value: unknown): WhoWroteThisHostState | null {
-  if (!isRecord(value) || !hasGameStateBase(value)) {
-    return null;
-  }
-  if (
-    value['phase'] === 'answering' &&
-    isNumber(value['submittedCount']) &&
-    isNumber(value['playerCount'])
-  ) {
-    return {
-      ...getGameStateBase(value),
-      phase: 'answering',
-      submittedCount: value['submittedCount'],
-      playerCount: value['playerCount'],
-    };
-  }
-  if (
-    value['phase'] === 'guessing' &&
-    isNumber(value['submittedGuessCount']) &&
-    isNumber(value['totalGuessCount'])
-  ) {
-    const answers = parseAnonymousAnswers(value['answers']);
-    return answers
-      ? {
-          ...getGameStateBase(value),
-          phase: 'guessing',
-          answers,
-          submittedGuessCount: value['submittedGuessCount'],
-          totalGuessCount: value['totalGuessCount'],
-        }
-      : null;
-  }
-  if (value['phase'] === 'revealing') {
-    const answers = parseRevealedAnswers(value['answers']);
-    return answers
-      ? { ...getGameStateBase(value), phase: 'revealing', answers }
-      : null;
-  }
-  return null;
-}
-
-function parseAnonymousAnswers(value: unknown): ReadonlyArray<AnonymousAnswer> | null {
-  if (!Array.isArray(value)) {
-    return null;
-  }
-  const answers: AnonymousAnswer[] = [];
-  for (const item of value) {
-    if (!isRecord(item) || typeof item['id'] !== 'string' || typeof item['text'] !== 'string') {
-      return null;
+  async sendControl(command: 'NEXT' | 'NEXT_ROUND'): Promise<void> {
+    if (this.controlBusy) {
+      return;
     }
-    answers.push({ id: item['id'], text: item['text'] });
-  }
-  return answers;
-}
-
-function parseRevealedAnswers(value: unknown): ReadonlyArray<RevealedAnswer> | null {
-  if (!Array.isArray(value)) {
-    return null;
-  }
-  const answers: RevealedAnswer[] = [];
-  for (const item of value) {
-    if (
-      !isRecord(item) ||
-      typeof item['id'] !== 'string' ||
-      typeof item['text'] !== 'string' ||
-      typeof item['playerName'] !== 'string' ||
-      !Array.isArray(item['correctGuessers']) ||
-      !item['correctGuessers'].every((name) => typeof name === 'string')
-    ) {
-      return null;
+    this.controlBusy = true;
+    this.socket.clearError();
+    try {
+      await this.socket.controlGame(command);
+    } catch {
+      // SocketService exposes the server's message through its error signal.
+    } finally {
+      this.controlBusy = false;
     }
-    answers.push({
-      id: item['id'],
-      text: item['text'],
-      playerName: item['playerName'],
-      correctGuessers: item['correctGuessers'],
-    });
   }
-  return answers;
-}
-
-function hasGameStateBase(
-  value: Record<string, unknown>,
-): value is Record<string, unknown> & {
-  roundNumber: number;
-  totalRounds: number;
-  question: string;
-  remainingMs: number;
-  totalDurationMs: number;
-} {
-  return (
-    isNumber(value['roundNumber']) &&
-    isNumber(value['totalRounds']) &&
-    typeof value['question'] === 'string' &&
-    isNumber(value['remainingMs']) &&
-    isNumber(value['totalDurationMs'])
-  );
-}
-
-function getGameStateBase(value: {
-  roundNumber: number;
-  totalRounds: number;
-  question: string;
-  remainingMs: number;
-  totalDurationMs: number;
-}): Pick<
-  WhoWroteThisHostState,
-  'roundNumber' | 'totalRounds' | 'question' | 'remainingMs' | 'totalDurationMs'
-> {
-  return {
-    roundNumber: value.roundNumber,
-    totalRounds: value.totalRounds,
-    question: value.question,
-    remainingMs: value.remainingMs,
-    totalDurationMs: value.totalDurationMs,
-  };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
 }

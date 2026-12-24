@@ -248,6 +248,7 @@ export class WhoWroteThisGame implements GameEngine {
       totalRounds: this.questions.length,
       remainingMs: this.getRemainingMs(),
       totalDurationMs: this.totalDurationMs,
+      isVip: this.playersById.get(playerId)?.isVip ?? false,
     };
 
     if (this.phase === 'WRITING') {
@@ -293,6 +294,7 @@ export class WhoWroteThisGame implements GameEngine {
         summaryMessage: this.summaryMessage,
         standings,
         playerStanding: standings.find((standing) => standing.playerId === playerId),
+        canStartNextRound: this.roundIndex + 1 < this.questions.length,
       };
     }
     return { ...base, phase: this.phase };

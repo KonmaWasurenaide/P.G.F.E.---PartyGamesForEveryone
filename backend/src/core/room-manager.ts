@@ -73,7 +73,7 @@ export class RoomManager {
     avatar: string,
     suppliedToken: PlayerToken | undefined,
     socketId: string,
-  ): { playerToken: PlayerToken; playerId: string } {
+  ): { playerToken: PlayerToken; playerId: string; replacedSocketId?: string } {
     const room = this.getRoom(roomCode);
     const cleanName = name.trim();
     if (!cleanName || cleanName.length > 24) {
@@ -94,9 +94,14 @@ export class RoomManager {
       if (player.isVip) {
         this.clearVipTransferTimer(room);
       }
+      const replacedSocketId = player.socketId;
       player.socketId = socketId;
       player.isConnected = true;
-      return { playerToken: player.playerToken, playerId: player.id };
+      return {
+        playerToken: player.playerToken,
+        playerId: player.id,
+        ...(replacedSocketId && replacedSocketId !== socketId ? { replacedSocketId } : {}),
+      };
     }
 
     if (room.status !== 'lobby') {
@@ -123,6 +128,28 @@ export class RoomManager {
     room.players.set(playerId, player);
     room.playerIdsByToken.set(playerToken, playerId);
     return { playerToken, playerId };
+  }
+
+  removePlayer(
+    roomCode: string,
+    playerId: string,
+    hostSocketId: string,
+  ): { socketId?: string } {
+    const room = this.getHostRoom(roomCode, hostSocketId);
+    if (room.status !== 'lobby') {
+      throw new Error('Játékost csak a váróteremből lehet eltávolítani.');
+    }
+    const player = room.players.get(playerId);
+    if (!player) {
+      throw new Error('A játékos már nincs a szobában.');
+    }
+    const socketId = player.socketId;
+    room.playerIdsByToken.delete(player.playerToken);
+    room.players.delete(playerId);
+    if (player.isVip) {
+      this.transferVip(room);
+    }
+    return { socketId };
   }
 
   startGame(roomCode: string, socketId: string): void {

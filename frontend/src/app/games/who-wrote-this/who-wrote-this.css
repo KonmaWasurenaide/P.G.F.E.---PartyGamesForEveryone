@@ -64,3 +64,274 @@
 .waiting-message {
   margin-top: 1rem;
 }
+
+.wwt-host {
+  width: min(1050px, 100%);
+  min-height: min(82vh, 900px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .75rem;
+}
+
+.countdown-block {
+  width: min(680px, 100%);
+  margin: 0 auto .75rem;
+}
+
+.countdown-block .timer {
+  margin-bottom: .5rem;
+}
+
+.countdown-track {
+  height: .65rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #39475c;
+}
+
+.countdown-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a78bfa, #fbbf24);
+  transition: width 80ms linear;
+}
+
+.writing-player-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: .7rem;
+  width: min(850px, 100%);
+  margin: 1rem auto;
+}
+
+.writing-player,
+.standing-row,
+.player-standing {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .8rem 1rem;
+  border: 1px solid #4b426a;
+  border-radius: .8rem;
+  background: #211d35;
+}
+
+.writing-player.ready {
+  border-color: #27745b;
+  background: rgb(20 83 45 / 25%);
+}
+
+.writing-player > span:nth-child(2) {
+  flex: 1;
+}
+
+.ready-indicator {
+  color: #aab6c8;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.writing-player.ready .ready-indicator {
+  color: #86efac;
+}
+
+.answer-position {
+  margin: .25rem 0;
+  color: #ddd6fe;
+  font: 700 clamp(1.2rem, 3vw, 1.8rem) 'Space Grotesk', sans-serif;
+}
+
+.answer-card-large {
+  width: min(820px, 100%);
+  min-height: 180px;
+  align-content: center;
+  margin: .5rem auto 1rem;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  text-align: center;
+  font-size: clamp(1.5rem, 4vw, 2.8rem);
+}
+
+.answer-card-large h2 {
+  margin: .8rem 0 0;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.vote-reveal-list,
+.round-standings {
+  display: grid;
+  width: min(820px, 100%);
+  gap: .55rem;
+  margin: .75rem auto 1.25rem;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.vote-reveal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 2rem minmax(0, 1fr) 4rem;
+  align-items: center;
+  gap: .5rem;
+  padding: .7rem .85rem;
+  border: 1px solid #4b426a;
+  border-radius: .7rem;
+  background: #211d35;
+}
+
+.vote-reveal-row.correct-vote {
+  border-color: #27745b;
+}
+
+.vote-reveal-row strong {
+  color: #86efac;
+  text-align: right;
+}
+
+.points-earned,
+.standing-round-score {
+  color: #86efac;
+  font-weight: 800;
+}
+
+.standing-row > .standing-name {
+  flex: 1;
+}
+
+.standing-avatar {
+  font-size: 1.4rem;
+}
+
+.wwt-player {
+  gap: 1rem;
+}
+
+.writing-hint,
+.guessing-hint,
+.pokerface-message {
+  margin: .35rem 0;
+  color: #f5f3ff;
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  font-weight: 700;
+  text-align: center;
+}
+
+.answer-field textarea {
+  width: 100%;
+  min-height: 8rem;
+  resize: vertical;
+  padding: .85rem;
+  border: 1px solid #4b5b73;
+  border-radius: .65rem;
+  outline: none;
+  color: white;
+  background: #172131;
+}
+
+.answer-field textarea:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgb(167 139 250 / 15%);
+}
+
+.answer-field textarea:disabled {
+  opacity: .7;
+}
+
+.character-count {
+  margin: -.6rem 0 0;
+  color: var(--muted);
+  font-size: .85rem;
+  text-align: right;
+}
+
+.draft-status {
+  min-height: 1.25rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: .8rem;
+  text-align: center;
+}
+
+.guess-player-grid,
+.pokerface-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin: .5rem 0;
+}
+
+.guess-player-button {
+  display: flex;
+  min-height: 5.2rem;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  padding: .7rem;
+  border: 1px solid #65568c;
+  border-radius: .9rem;
+  color: white;
+  background: #29213f;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.guess-player-button:active,
+.selected-choice {
+  border-color: #c4b5fd;
+  background: #5b21b6;
+}
+
+.guess-player-button:disabled {
+  opacity: .6;
+}
+
+.guess-player-avatar {
+  font-size: 1.7rem;
+}
+
+.pokerface-panel {
+  display: grid;
+  gap: .75rem;
+  text-align: center;
+}
+
+.pokerface-options {
+  grid-template-columns: 1fr;
+}
+
+.player-standing {
+  justify-content: space-between;
+}
+
+.standing-rank {
+  color: #c4b5fd;
+  font: 700 1.6rem 'Space Grotesk', sans-serif;
+}
+
+@media (max-width: 600px) {
+  .wwt-host {
+    min-height: auto;
+  }
+
+  .vote-reveal-row {
+    grid-template-columns: minmax(0, 1fr) 1.5rem minmax(0, 1fr) 3rem;
+    gap: .3rem;
+    padding: .65rem .5rem;
+    font-size: .82rem;
+  }
+
+  .standing-row {
+    gap: .4rem;
+    padding: .7rem .55rem;
+    font-size: .86rem;
+  }
+
+  .guess-player-button {
+    min-height: 4.5rem;
+    flex-direction: column;
+    gap: .25rem;
+    font-size: .95rem;
+  }
+}

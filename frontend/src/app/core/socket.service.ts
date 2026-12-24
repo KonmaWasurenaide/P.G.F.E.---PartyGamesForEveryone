@@ -18,6 +18,7 @@ export class SocketService {
   readonly playerGameState = signal<unknown>(null);
   readonly results = signal<ReadonlyArray<GameResult> | null>(null);
   readonly error = signal<string | null>(null);
+  readonly removedReason = signal<string | null>(null);
 
   private readonly socket: Socket<ServerToClientEvents, ClientToServerEvents> = io();
 
@@ -30,6 +31,12 @@ export class SocketService {
         this.results.set(null);
       }
     });
+    this.socket.on('room:removed', ({ message }) => {
+      this.removedReason.set(message);
+      this.roomState.set(null);
+      this.playerGameState.set(null);
+      this.results.set(null);
+    });
     this.socket.on('game:host-state', (state) => this.hostGameState.set(state));
     this.socket.on('game:player-state', (state) => this.playerGameState.set(state));
     this.socket.on('game:results', (results) => this.results.set(results));
@@ -38,6 +45,10 @@ export class SocketService {
 
   clearError(): void {
     this.error.set(null);
+  }
+
+  clearRemovedReason(): void {
+    this.removedReason.set(null);
   }
 
   createRoom(gameId: string, settings: GameSettings): Promise<{ roomCode: string }> {
@@ -62,6 +73,17 @@ export class SocketService {
       this.socket.timeout(5_000).emit(
         'room:join',
         payload,
+        (error, result) => this.resolveAck(error, result, resolve, reject),
+      );
+    });
+  }
+
+  removePlayer(playerId: string): Promise<null> {
+    this.clearError();
+    return new Promise((resolve, reject) => {
+      this.socket.timeout(5_000).emit(
+        'room:player:remove',
+        { playerId },
         (error, result) => this.resolveAck(error, result, resolve, reject),
       );
     });

@@ -105,10 +105,24 @@ io.on('connection', (socket) => {
         socket.id,
       );
       await socket.join(roomCode);
+      if (joined.replacedSocketId) {
+        const replacedSocket = io.sockets.sockets.get(joined.replacedSocketId);
+        if (replacedSocket) {
+          replacedSocket.emit('room:removed', {
+            message: 'Ezt a játékosfiókot egy másik böngésző használja.',
+          });
+          await replacedSocket.leave(roomCode);
+          replacedSocket.data.roomCode = undefined;
+          replacedSocket.data.playerId = undefined;
+        }
+      }
       socket.data.roomCode = roomCode;
       socket.data.playerId = joined.playerId;
       socket.data.isHost = false;
-      ack({ ok: true, data: joined });
+      ack({
+        ok: true,
+        data: { playerToken: joined.playerToken, playerId: joined.playerId },
+      });
       emitRoomState(roomCode);
 
       const state = rooms.getRoomState(roomCode);
@@ -120,6 +134,36 @@ io.on('connection', (socket) => {
           socket.emit('game:results', results);
         }
       }
+    } catch (error) {
+      ack({ ok: false, error: failureMessage(error) });
+    }
+  });
+
+  socket.on('room:player:remove', async (payload, ack) => {
+    if (!payload || typeof payload.playerId !== 'string') {
+      ack({ ok: false, error: 'Érvénytelen játékosazonosító.' });
+      return;
+    }
+    const roomCode = socket.data.roomCode;
+    if (!roomCode) {
+      ack({ ok: false, error: 'Nincs aktív szoba.' });
+      return;
+    }
+    try {
+      const removed = rooms.removePlayer(roomCode, payload.playerId, socket.id);
+      if (removed.socketId) {
+        const removedSocket = io.sockets.sockets.get(removed.socketId);
+        if (removedSocket) {
+          removedSocket.emit('room:removed', {
+            message: 'A házigazda eltávolította ezt a játékost a szobából.',
+          });
+          await removedSocket.leave(roomCode);
+          removedSocket.data.roomCode = undefined;
+          removedSocket.data.playerId = undefined;
+        }
+      }
+      emitRoomState(roomCode);
+      ack({ ok: true, data: null });
     } catch (error) {
       ack({ ok: false, error: failureMessage(error) });
     }

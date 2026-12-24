@@ -64,6 +64,12 @@ import { SocketService } from '../core/socket.service';
             }
             <span class="connection-dot" [class.offline]="!player.isConnected"
               [attr.aria-label]="player.isConnected ? 'Csatlakozva' : 'Kapcsolat megszakadt'"></span>
+            <button class="remove-player-button" type="button"
+              [disabled]="removingPlayerIds.has(player.id)"
+              [attr.aria-label]="player.name + ' eltávolítása a szobából'"
+              (click)="removePlayer(player.id)">
+              {{ removingPlayerIds.has(player.id) ? '…' : '×' }}
+            </button>
           </div>
         } @empty {
           <p class="empty-state">Még senki sem csatlakozott. Nyisd meg a linket egy másik eszközön!</p>
@@ -87,6 +93,7 @@ export class HostLobbyComponent {
   readonly error = signal('');
   settingsOpen = false;
   hostUrlInput = '';
+  removingPlayerIds = new Set<string>();
   private publicHostUrl = '';
 
   constructor(
@@ -142,6 +149,25 @@ export class HostLobbyComponent {
       await this.router.navigateByUrl('/host/game');
     } catch {
       // SocketService exposes the server's error in its error signal.
+    }
+  }
+
+  async removePlayer(playerId: string): Promise<void> {
+    if (this.removingPlayerIds.has(playerId)) {
+      return;
+    }
+    const player = this.socket.roomState()?.players.find((item) => item.id === playerId);
+    if (!player || !window.confirm(`Eltávolítod ${player.name} játékost a szobából?`)) {
+      return;
+    }
+    this.socket.clearError();
+    this.removingPlayerIds.add(playerId);
+    try {
+      await this.socket.removePlayer(playerId);
+    } catch {
+      // SocketService exposes the server's message in its error signal.
+    } finally {
+      this.removingPlayerIds.delete(playerId);
     }
   }
 

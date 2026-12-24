@@ -108,6 +108,16 @@ export class PlayerClientComponent {
     private readonly route: ActivatedRoute,
   ) {
     effect(() => {
+      const removedReason = this.socket.removedReason();
+      if (removedReason) {
+        this.joined.set(false);
+        this.reconnectAutomatically.set(false);
+        this.playerToken = '';
+        this.playerId = '';
+        this.error.set(removedReason);
+        this.socket.clearRemovedReason();
+        return;
+      }
       if (this.socket.connected() && this.reconnectAutomatically() && !this.joining) {
         void this.join();
       }

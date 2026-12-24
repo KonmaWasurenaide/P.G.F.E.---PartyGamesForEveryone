@@ -22,6 +22,10 @@ export interface ClientToServerEvents {
     },
     ack: (result: SocketAck<{ playerToken: PlayerToken; playerId: string }>) => void,
   ) => void;
+  'room:player:remove': (
+    payload: { playerId: string },
+    ack: (result: SocketAck<null>) => void,
+  ) => void;
   'room:leave': () => void;
   'room:close': () => void;
   'game:start': (ack: (result: SocketAck<null>) => void) => void;
@@ -34,6 +38,7 @@ export interface ClientToServerEvents {
 
 export interface ServerToClientEvents {
   'room:state': (state: RoomState) => void;
+  'room:removed': (payload: { message: string }) => void;
   'game:host-state': (state: unknown) => void;
   'game:player-state': (state: unknown) => void;
   'game:results': (results: ReadonlyArray<GameResult>) => void;
