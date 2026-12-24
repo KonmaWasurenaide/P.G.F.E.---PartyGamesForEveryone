@@ -6,7 +6,7 @@ export type SocketAck<T> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
-export type GameControlCommand = 'start' | 'next-round' | 'replay';
+export type GameControlCommand = 'START' | 'NEXT' | 'NEXT_ROUND' | 'REPLAY';
 
 export interface ClientToServerEvents {
   'room:create': (

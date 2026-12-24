@@ -1,5 +1,6 @@
-# Opcionális háttérzene
+# TV háttérzene
 
-Helyezd ide a `lobby.mp3` és `game.mp3` fájlokat a TV-n lejátszott háttérzenéhez.
-Ha valamelyik fájl hiányzik, az alkalmazás egyszerűen nem játszik le háttérzenét;
+Az alkalmazás a `Ready_For_Round_One.mp3` fájlt a lobbyban, a
+`Clockwork_Game_Face.mp3` fájlt pedig a játék közben játssza le.
+Ha valamelyik fájl hiányzik, az alkalmazás háttérzene nélkül folytatja;
 a beépített hangeffektek ettől függetlenül működnek.

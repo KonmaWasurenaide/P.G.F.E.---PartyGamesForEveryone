@@ -6,6 +6,10 @@ export type MusicTrack = 'lobby' | 'game';
 const VOLUME_STORAGE_KEY = 'partybox.audio.volume';
 const MUTED_STORAGE_KEY = 'partybox.audio.muted';
 const DEFAULT_VOLUME = 0.35;
+const MUSIC_FILES: Readonly<Record<MusicTrack, string>> = {
+  lobby: '/audio/Ready_For_Round_One.mp3',
+  game: '/audio/Clockwork_Game_Face.mp3',
+};
 
 @Injectable({ providedIn: 'root' })
 export class AudioService {
@@ -23,7 +27,7 @@ export class AudioService {
     }
     this.musicAudio?.pause();
     this.musicTrack = track;
-    const audio = new Audio(`/audio/${track}.mp3`);
+    const audio = new Audio(MUSIC_FILES[track]);
     audio.loop = true;
     audio.preload = 'none';
     audio.addEventListener('error', () => {

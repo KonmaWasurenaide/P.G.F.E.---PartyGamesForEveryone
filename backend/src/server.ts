@@ -180,7 +180,7 @@ io.on('connection', (socket) => {
     }
     if (
       !payload ||
-      !['start', 'next-round', 'replay'].includes(payload.command)
+      !['START', 'NEXT', 'NEXT_ROUND', 'REPLAY'].includes(payload.command)
     ) {
       ack({ ok: false, error: 'Érvénytelen játékvezérlő-parancs.' });
       return;

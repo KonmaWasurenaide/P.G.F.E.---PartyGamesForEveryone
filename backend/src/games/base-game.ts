@@ -15,7 +15,7 @@ export interface GameEngine extends GamePluginMetadata {
   getHostState(): unknown;
   getPlayerState(playerId: string): unknown;
   getResults(): ReadonlyArray<GameResult>;
-  handleControlCommand?(command: 'next-round'): void;
+  handleControlCommand?(command: 'NEXT' | 'NEXT_ROUND'): void;
   dispose(): void;
 }
 

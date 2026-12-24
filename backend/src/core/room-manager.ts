@@ -171,14 +171,14 @@ export class RoomManager {
   controlGame(roomCode: string, socketId: string, command: GameControlCommand): void {
     const room = this.getRoom(roomCode);
     this.assertRoomLeader(room, socketId);
-    if (command === 'start' || command === 'replay') {
+    if (command === 'START' || command === 'REPLAY') {
       this.startGame(roomCode, socketId);
       return;
     }
     if (room.status !== 'playing' || !room.game) {
       throw new Error('Jelenleg nincs folyamatban játék.');
     }
-    if (command !== 'next-round') {
+    if (command !== 'NEXT' && command !== 'NEXT_ROUND') {
       throw new Error('Érvénytelen játékvezérlő-parancs.');
     }
     if (!room.game.handleControlCommand) {
