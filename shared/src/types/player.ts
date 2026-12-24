@@ -4,6 +4,7 @@ export interface Player {
   avatar: string;
   score: number;
   isConnected: boolean;
+  isVip: boolean;
 }
 
 export type PlayerToken = string;

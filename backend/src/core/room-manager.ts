@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type {
   GameResult,
+  GameControlCommand,
   GameSettings,
   Player,
   PlayerToken,
@@ -18,19 +19,23 @@ interface Room {
   code: string;
   status: RoomState['status'];
   activeGameId?: string;
+  minPlayers: number;
   settings: GameSettings;
   hostSocketId: string;
   players: Map<string, RoomPlayer>;
   playerIdsByToken: Map<PlayerToken, string>;
   game?: GameEngine;
   results?: ReadonlyArray<GameResult>;
+  vipTransferTimer?: ReturnType<typeof setTimeout>;
 }
 
 export type RoomManagerEvent =
+  | { type: 'room-updated'; roomCode: string }
   | { type: 'game-updated'; roomCode: string }
   | { type: 'game-finished'; roomCode: string; results: ReadonlyArray<GameResult> };
 
 const ROOM_CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const VIP_DISCONNECT_GRACE_MS = 30_000;
 
 export class RoomManager {
   private readonly rooms = new Map<string, Room>();
@@ -52,6 +57,7 @@ export class RoomManager {
       code,
       status: 'lobby',
       activeGameId: game.id,
+      minPlayers: game.minPlayers,
       settings: normalizedSettings,
       hostSocketId,
       players: new Map(),
@@ -85,6 +91,9 @@ export class RoomManager {
       if (!player) {
         throw new Error('A játékos munkamenete nem található.');
       }
+      if (player.isVip) {
+        this.clearVipTransferTimer(room);
+      }
       player.socketId = socketId;
       player.isConnected = true;
       return { playerToken: player.playerToken, playerId: player.id };
@@ -107,6 +116,7 @@ export class RoomManager {
       avatar,
       score: 0,
       isConnected: true,
+      isVip: ![...room.players.values()].some((existing) => existing.isVip),
       playerToken,
       socketId,
     };
@@ -116,7 +126,8 @@ export class RoomManager {
   }
 
   startGame(roomCode: string, socketId: string): void {
-    const room = this.getHostRoom(roomCode, socketId);
+    const room = this.getRoom(roomCode);
+    this.assertRoomLeader(room, socketId);
     if (room.status === 'playing') {
       throw new Error('A játék már folyamatban van.');
     }
@@ -152,11 +163,36 @@ export class RoomManager {
 
   closeRoom(roomCode: string, socketId: string): void {
     const room = this.getHostRoom(roomCode, socketId);
+    this.clearVipTransferTimer(room);
     room.game?.dispose();
     this.rooms.delete(roomCode);
   }
 
-  markDisconnected(roomCode: string, playerId: string, socketId: string): boolean {
+  controlGame(roomCode: string, socketId: string, command: GameControlCommand): void {
+    const room = this.getRoom(roomCode);
+    this.assertRoomLeader(room, socketId);
+    if (command === 'start' || command === 'replay') {
+      this.startGame(roomCode, socketId);
+      return;
+    }
+    if (room.status !== 'playing' || !room.game) {
+      throw new Error('Jelenleg nincs folyamatban játék.');
+    }
+    if (command !== 'next-round') {
+      throw new Error('Érvénytelen játékvezérlő-parancs.');
+    }
+    if (!room.game.handleControlCommand) {
+      throw new Error('Ez a játék nem támogatja ezt a vezérlőparancsot.');
+    }
+    room.game.handleControlCommand(command);
+  }
+
+  markDisconnected(
+    roomCode: string,
+    playerId: string,
+    socketId: string,
+    leaving = false,
+  ): boolean {
     const room = this.rooms.get(roomCode);
     const player = room?.players.get(playerId);
     if (!room || !player || player.socketId !== socketId) {
@@ -164,6 +200,13 @@ export class RoomManager {
     }
     player.isConnected = false;
     player.socketId = undefined;
+    if (player.isVip) {
+      if (leaving) {
+        this.transferVip(room);
+      } else {
+        this.scheduleVipTransfer(room, playerId);
+      }
+    }
     return true;
   }
 
@@ -172,6 +215,7 @@ export class RoomManager {
     return {
       code: room.code,
       status: room.status,
+      minPlayers: room.minPlayers,
       activeGameId: room.activeGameId,
       players: [...room.players.values()].map((player) => this.toPublicPlayer(player)),
     };
@@ -215,6 +259,47 @@ export class RoomManager {
     return room;
   }
 
+  private assertRoomLeader(room: Room, socketId: string): void {
+    if (room.hostSocketId === socketId) {
+      return;
+    }
+    const player = [...room.players.values()].find(
+      (candidate) =>
+        candidate.socketId === socketId && candidate.isConnected && candidate.isVip,
+    );
+    if (!player) {
+      throw new Error('Ehhez a művelethez a házigazda vagy a VIP jogosultsága szükséges.');
+    }
+  }
+
+  private scheduleVipTransfer(room: Room, playerId: string): void {
+    this.clearVipTransferTimer(room);
+    room.vipTransferTimer = setTimeout(() => {
+      room.vipTransferTimer = undefined;
+      const vip = room.players.get(playerId);
+      if (!vip?.isVip || vip.isConnected || this.rooms.get(room.code) !== room) {
+        return;
+      }
+      this.transferVip(room);
+      this.publish({ type: 'room-updated', roomCode: room.code });
+    }, VIP_DISCONNECT_GRACE_MS);
+  }
+
+  private transferVip(room: Room): void {
+    this.clearVipTransferTimer(room);
+    const nextVip = [...room.players.values()].find((player) => player.isConnected);
+    for (const player of room.players.values()) {
+      player.isVip = player === nextVip;
+    }
+  }
+
+  private clearVipTransferTimer(room: Room): void {
+    if (room.vipTransferTimer) {
+      clearTimeout(room.vipTransferTimer);
+      room.vipTransferTimer = undefined;
+    }
+  }
+
   private completeGame(room: Room): void {
     if (room.status !== 'playing' || !room.game) {
       return;
@@ -242,6 +327,7 @@ export class RoomManager {
       avatar: player.avatar,
       score: player.score,
       isConnected: player.isConnected,
+      isVip: player.isVip,
     };
   }
 

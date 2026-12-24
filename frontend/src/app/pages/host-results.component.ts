@@ -1,12 +1,15 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
+import { AudioService } from '../core/audio.service';
+import { HostAudioControlsComponent } from '../core/host-audio-controls.component';
 import { SocketService } from '../core/socket.service';
 import { ResultsBoardComponent } from './results-board.component';
 
 @Component({
   standalone: true,
-  imports: [ResultsBoardComponent],
+  imports: [ResultsBoardComponent, HostAudioControlsComponent],
   template: `
+    <app-host-audio-controls />
     <section class="panel results-panel">
       <app-results-board
         [results]="socket.results() ?? []"
@@ -26,7 +29,10 @@ export class HostResultsComponent {
   constructor(
     readonly socket: SocketService,
     private readonly router: Router,
-  ) {}
+    audio: AudioService,
+  ) {
+    audio.setMusic('game');
+  }
 
   async replay(): Promise<void> {
     this.error = '';

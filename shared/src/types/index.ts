@@ -15,4 +15,5 @@ export type {
   SocketData,
   SocketEvents,
   SocketAck,
+  GameControlCommand,
 } from './socket-events.js';

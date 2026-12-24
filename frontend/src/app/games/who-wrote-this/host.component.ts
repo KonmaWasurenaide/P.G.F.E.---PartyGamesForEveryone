@@ -1,4 +1,6 @@
-import { Component, DestroyRef, signal } from '@angular/core';
+import { Component, DestroyRef, effect } from '@angular/core';
+import { AudioService } from '../../core/audio.service';
+import { CountdownService } from '../../core/countdown.service';
 import { SocketService } from '../../core/socket.service';
 import type {
   AnonymousAnswer,
@@ -66,15 +68,58 @@ import type {
   `,
 })
 export class WhoWroteThisHostComponent {
-  readonly now = signal(Date.now());
-  private readonly ticker: ReturnType<typeof setInterval>;
+  private timerKey = '';
+  private lastTickSecond = -1;
+  private previousPhase = '';
+  private previousSubmittedCount = 0;
 
   constructor(
     readonly socket: SocketService,
+    readonly countdown: CountdownService,
+    private readonly audio: AudioService,
     destroyRef: DestroyRef,
   ) {
-    this.ticker = setInterval(() => this.now.set(Date.now()), 250);
-    destroyRef.onDestroy(() => clearInterval(this.ticker));
+    destroyRef.onDestroy(() => this.countdown.stop());
+    effect(() => {
+      const current = this.state;
+      if (!current) {
+        return;
+      }
+
+      const key = `${current.roundNumber}:${current.phase}`;
+      if (key !== this.timerKey) {
+        this.timerKey = key;
+        this.lastTickSecond = -1;
+        if (current.totalDurationMs > 0) {
+          this.countdown.start(current.remainingMs, current.totalDurationMs);
+        } else {
+          this.countdown.stop();
+        }
+      }
+
+      const seconds = this.remainingSeconds;
+      if (
+        (current.phase === 'answering' || current.phase === 'guessing') &&
+        seconds > 0 &&
+        seconds <= 5 &&
+        seconds !== this.lastTickSecond
+      ) {
+        this.lastTickSecond = seconds;
+        this.audio.playEffect('tick');
+      }
+      if (current.phase === 'revealing' && this.previousPhase !== 'revealing') {
+        this.audio.playEffect('reveal');
+      }
+      if (
+        current.phase === 'answering' &&
+        current.submittedCount > this.previousSubmittedCount
+      ) {
+        this.audio.playEffect('submit');
+      }
+      this.previousPhase = current.phase;
+      this.previousSubmittedCount =
+        current.phase === 'answering' ? current.submittedCount : 0;
+    });
   }
 
   get state(): WhoWroteThisHostState | null {
@@ -82,8 +127,7 @@ export class WhoWroteThisHostComponent {
   }
 
   get remainingSeconds(): number {
-    const deadlineAt = this.state?.deadlineAt ?? 0;
-    return Math.max(0, Math.ceil((deadlineAt - this.now()) / 1000));
+    return Math.max(0, Math.ceil(this.countdown.remainingMs() / 1000));
   }
 }
 
@@ -174,13 +218,15 @@ function hasGameStateBase(
   roundNumber: number;
   totalRounds: number;
   question: string;
-  deadlineAt: number;
+  remainingMs: number;
+  totalDurationMs: number;
 } {
   return (
     isNumber(value['roundNumber']) &&
     isNumber(value['totalRounds']) &&
     typeof value['question'] === 'string' &&
-    isNumber(value['deadlineAt'])
+    isNumber(value['remainingMs']) &&
+    isNumber(value['totalDurationMs'])
   );
 }
 
@@ -188,13 +234,18 @@ function getGameStateBase(value: {
   roundNumber: number;
   totalRounds: number;
   question: string;
-  deadlineAt: number;
-}): Pick<WhoWroteThisHostState, 'roundNumber' | 'totalRounds' | 'question' | 'deadlineAt'> {
+  remainingMs: number;
+  totalDurationMs: number;
+}): Pick<
+  WhoWroteThisHostState,
+  'roundNumber' | 'totalRounds' | 'question' | 'remainingMs' | 'totalDurationMs'
+> {
   return {
     roundNumber: value.roundNumber,
     totalRounds: value.totalRounds,
     question: value.question,
-    deadlineAt: value.deadlineAt,
+    remainingMs: value.remainingMs,
+    totalDurationMs: value.totalDurationMs,
   };
 }
 

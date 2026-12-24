@@ -4,6 +4,7 @@ import type {
   ClientToServerEvents,
   GameResult,
   GameSettings,
+  GameControlCommand,
   RoomState,
   ServerToClientEvents,
   SocketAck,
@@ -68,6 +69,17 @@ export class SocketService {
 
   startGame(): Promise<null> {
     return this.acknowledgedAction();
+  }
+
+  controlGame(command: GameControlCommand): Promise<null> {
+    this.clearError();
+    return new Promise((resolve, reject) => {
+      this.socket.timeout(5_000).emit(
+        'game:control',
+        { command },
+        (error, result) => this.resolveAck(error, result, resolve, reject),
+      );
+    });
   }
 
   submitAction(action: unknown): void {

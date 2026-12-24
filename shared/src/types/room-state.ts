@@ -6,6 +6,7 @@ export interface RoomState {
   code: string;
   status: RoomStatus;
   players: ReadonlyArray<Player>;
+  minPlayers: number;
   activeGameId?: string;
 }
 

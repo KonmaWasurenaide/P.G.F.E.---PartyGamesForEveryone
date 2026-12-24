@@ -383,6 +383,45 @@ h2 {
   box-shadow: none;
 }
 
+.vip-crown {
+  color: #fbbf24;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.host-audio-controls {
+  position: fixed;
+  z-index: 10;
+  top: .75rem;
+  right: .75rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .5rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: .8rem;
+  background: rgb(17 24 39 / 94%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+.host-audio-controls .button {
+  min-height: 2.4rem;
+  padding: .5rem .75rem;
+  font-size: .8rem;
+}
+
+.host-audio-controls label {
+  display: grid;
+  gap: .15rem;
+  color: var(--muted);
+  font-size: .7rem;
+}
+
+.host-audio-controls input[type='range'] {
+  width: 6rem;
+  accent-color: var(--accent-bright);
+}
+
 .empty-state {
   padding: 1rem 0;
   color: var(--muted);
@@ -541,5 +580,11 @@ h2 {
     margin-left: auto;
     font-size: .72rem;
     text-align: right;
+  }
+
+  .host-audio-controls {
+    top: .5rem;
+    right: .5rem;
+    gap: .45rem;
   }
 }

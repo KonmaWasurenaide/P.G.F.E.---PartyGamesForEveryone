@@ -67,6 +67,7 @@ export class WhoWroteThisGame implements GameEngine {
   private hooks?: GameEngineHooks;
   private timer?: ReturnType<typeof setTimeout>;
   private deadlineAt = 0;
+  private totalDurationMs = 0;
   private answerTimeMs = 30_000;
 
   init(
@@ -105,13 +106,21 @@ export class WhoWroteThisGame implements GameEngine {
     throw new Error('Ebben a játékszakaszban ez a művelet nem végezhető el.');
   }
 
+  handleControlCommand(command: 'next-round'): void {
+    if (command !== 'next-round' || this.phase !== 'revealing') {
+      throw new Error('Most nem lehet továbblépni a következő körre.');
+    }
+    this.beginNextRound();
+  }
+
   getHostState(): unknown {
     const roundNumber = this.roundIndex + 1;
     const base = {
       roundNumber,
       totalRounds: this.questions.length,
       question: this.currentQuestion,
-      deadlineAt: this.deadlineAt,
+      remainingMs: this.getRemainingMs(),
+      totalDurationMs: this.totalDurationMs,
     };
 
     if (this.phase === 'answering') {
@@ -147,7 +156,8 @@ export class WhoWroteThisGame implements GameEngine {
       roundNumber: this.roundIndex + 1,
       totalRounds: this.questions.length,
       question: this.currentQuestion,
-      deadlineAt: this.deadlineAt,
+      remainingMs: this.getRemainingMs(),
+      totalDurationMs: this.totalDurationMs,
     };
 
     if (this.phase === 'answering') {
@@ -268,6 +278,7 @@ export class WhoWroteThisGame implements GameEngine {
     if (this.roundIndex >= this.questions.length) {
       this.phase = 'complete';
       this.deadlineAt = 0;
+      this.totalDurationMs = 0;
       this.hooks?.onGameEnded();
       return;
     }
@@ -341,8 +352,13 @@ export class WhoWroteThisGame implements GameEngine {
   }
 
   private setTimer(durationMs: number, callback: () => void): void {
+    this.totalDurationMs = durationMs;
     this.deadlineAt = Date.now() + durationMs;
     this.timer = setTimeout(callback, durationMs);
+  }
+
+  private getRemainingMs(): number {
+    return Math.max(0, this.deadlineAt - Date.now());
   }
 
   private clearTimer(): void {

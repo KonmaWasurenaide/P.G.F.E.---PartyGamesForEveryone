@@ -1,5 +1,6 @@
-import { Component, DestroyRef, effect, signal } from '@angular/core';
+import { Component, DestroyRef, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CountdownService } from '../../core/countdown.service';
 import { SocketService } from '../../core/socket.service';
 import type {
   PlayerOption,
@@ -108,23 +109,33 @@ import type {
   `,
 })
 export class WhoWroteThisPlayerComponent {
-  readonly now = signal(Date.now());
   answerText = '';
   selectedPlayerIds: Record<string, string> = {};
   sendingAnswer = false;
   sendingAnswerIds = new Set<string>();
-  private readonly ticker: ReturnType<typeof setInterval>;
   private lastRoundNumber = 0;
+  private timerKey = '';
 
   constructor(
     readonly socket: SocketService,
+    readonly countdown: CountdownService,
     destroyRef: DestroyRef,
   ) {
-    this.ticker = setInterval(() => this.now.set(Date.now()), 250);
-    destroyRef.onDestroy(() => clearInterval(this.ticker));
+    destroyRef.onDestroy(() => this.countdown.stop());
     effect(() => {
       const state = this.state;
       const error = this.socket.error();
+      if (state) {
+        const key = `${state.roundNumber}:${state.phase}`;
+        if (key !== this.timerKey) {
+          this.timerKey = key;
+          if (state.totalDurationMs > 0) {
+            this.countdown.start(state.remainingMs, state.totalDurationMs);
+          } else {
+            this.countdown.stop();
+          }
+        }
+      }
       if (state && state.roundNumber !== this.lastRoundNumber) {
         this.lastRoundNumber = state.roundNumber;
         this.sendingAnswer = false;
@@ -153,8 +164,7 @@ export class WhoWroteThisPlayerComponent {
   }
 
   get remainingSeconds(): number {
-    const deadlineAt = this.state?.deadlineAt ?? 0;
-    return Math.max(0, Math.ceil((deadlineAt - this.now()) / 1000));
+    return Math.max(0, Math.ceil(this.countdown.remainingMs() / 1000));
   }
 
   submitAnswer(): void {
@@ -301,13 +311,15 @@ function hasGameStateBase(
   roundNumber: number;
   totalRounds: number;
   question: string;
-  deadlineAt: number;
+  remainingMs: number;
+  totalDurationMs: number;
 } {
   return (
     isNumber(value['roundNumber']) &&
     isNumber(value['totalRounds']) &&
     typeof value['question'] === 'string' &&
-    isNumber(value['deadlineAt'])
+    isNumber(value['remainingMs']) &&
+    isNumber(value['totalDurationMs'])
   );
 }
 
@@ -315,13 +327,18 @@ function getGameStateBase(value: {
   roundNumber: number;
   totalRounds: number;
   question: string;
-  deadlineAt: number;
-}): Pick<WhoWroteThisPlayerState, 'roundNumber' | 'totalRounds' | 'question' | 'deadlineAt'> {
+  remainingMs: number;
+  totalDurationMs: number;
+}): Pick<
+  WhoWroteThisPlayerState,
+  'roundNumber' | 'totalRounds' | 'question' | 'remainingMs' | 'totalDurationMs'
+> {
   return {
     roundNumber: value.roundNumber,
     totalRounds: value.totalRounds,
     question: value.question,
-    deadlineAt: value.deadlineAt,
+    remainingMs: value.remainingMs,
+    totalDurationMs: value.totalDurationMs,
   };
 }
 

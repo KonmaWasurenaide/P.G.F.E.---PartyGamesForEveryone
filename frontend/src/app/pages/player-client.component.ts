@@ -36,10 +36,24 @@ const AVATARS = ['🐱', '🐸', '🦊', '🐼', '🐙', '🦄', '🐵', '🐧']
       } @else if (joined()) {
         <div class="panel waiting-card">
           <div class="player-avatar large">{{ avatar }}</div>
+          @if (isVip) {
+            <p class="vip-crown">👑 VIP házigazda</p>
+          }
           <p class="eyebrow">SIKERES CSATLAKOZÁS</p>
           <h1>Szia, {{ name }}!</h1>
-          <p class="muted">Várd meg, amíg a házigazda elindítja a játékot.</p>
+          <p class="muted">
+            {{ isVip ? 'Te vagy a VIP házigazda.' : 'Várd meg, amíg a házigazda elindítja a játékot.' }}
+          </p>
           <div class="room-code">{{ roomCode }}</div>
+          @if (error()) {
+            <div class="notice error">{{ error() }}</div>
+          }
+          @if (isVip) {
+            <button class="button primary full-width" type="button"
+              [disabled]="!canStart" (click)="startGame()">
+              Játék indítása
+            </button>
+          }
           @if (!socket.connected()) {
             <p class="notice error">Kapcsolat megszakadt. Újracsatlakozás…</p>
           }
@@ -87,6 +101,7 @@ export class PlayerClientComponent {
   avatar = AVATARS[0];
   joining = false;
   private playerToken = '';
+  private playerId = '';
 
   constructor(
     readonly socket: SocketService,
@@ -118,6 +133,18 @@ export class PlayerClientComponent {
     return gameId ? getGameUiPlugin(gameId)?.playerComponent ?? null : null;
   }
 
+  get isVip(): boolean {
+    return Boolean(
+      this.socket.roomState()?.players.find((player) => player.id === this.playerId)?.isVip,
+    );
+  }
+
+  get canStart(): boolean {
+    const state = this.socket.roomState();
+    const connectedCount = state?.players.filter((player) => player.isConnected).length ?? 0;
+    return Boolean(state && connectedCount >= state.minPlayers);
+  }
+
   async join(): Promise<void> {
     if (this.joining) {
       return;
@@ -132,6 +159,7 @@ export class PlayerClientComponent {
         playerToken: this.playerToken || undefined,
       });
       this.playerToken = session.playerToken;
+      this.playerId = session.playerId;
       this.saveSession();
       this.joined.set(true);
       this.reconnectAutomatically.set(true);
@@ -139,6 +167,15 @@ export class PlayerClientComponent {
       this.error.set(error instanceof Error ? error.message : 'Nem sikerült csatlakozni.');
     } finally {
       this.joining = false;
+    }
+  }
+
+  async startGame(): Promise<void> {
+    this.error.set('');
+    try {
+      await this.socket.startGame();
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Nem sikerült elindítani a játékot.');
     }
   }
 

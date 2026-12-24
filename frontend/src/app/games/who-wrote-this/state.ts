@@ -12,7 +12,8 @@ interface GameStateBase {
   roundNumber: number;
   totalRounds: number;
   question: string;
-  deadlineAt: number;
+  remainingMs: number;
+  totalDurationMs: number;
 }
 
 export type WhoWroteThisHostState =

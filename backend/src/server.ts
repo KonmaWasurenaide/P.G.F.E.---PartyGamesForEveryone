@@ -67,6 +67,10 @@ function emitGameViews(roomCode: string): void {
 }
 
 rooms.subscribe((event) => {
+  if (event.type === 'room-updated') {
+    emitRoomState(event.roomCode);
+    return;
+  }
   if (event.type === 'game-updated') {
     emitRoomState(event.roomCode);
     emitGameViews(event.roomCode);
@@ -123,7 +127,7 @@ io.on('connection', (socket) => {
 
   socket.on('room:leave', async () => {
     const { roomCode, playerId } = socket.data;
-    if (roomCode && playerId && rooms.markDisconnected(roomCode, playerId, socket.id)) {
+    if (roomCode && playerId && rooms.markDisconnected(roomCode, playerId, socket.id, true)) {
       await socket.leave(roomCode);
       socket.data.roomCode = undefined;
       socket.data.playerId = undefined;
@@ -162,6 +166,27 @@ io.on('connection', (socket) => {
     }
     try {
       rooms.startGame(roomCode, socket.id);
+      ack({ ok: true, data: null });
+    } catch (error) {
+      ack({ ok: false, error: failureMessage(error) });
+    }
+  });
+
+  socket.on('game:control', (payload, ack) => {
+    const roomCode = socket.data.roomCode;
+    if (!roomCode) {
+      ack({ ok: false, error: 'Nincs aktív szoba.' });
+      return;
+    }
+    if (
+      !payload ||
+      !['start', 'next-round', 'replay'].includes(payload.command)
+    ) {
+      ack({ ok: false, error: 'Érvénytelen játékvezérlő-parancs.' });
+      return;
+    }
+    try {
+      rooms.controlGame(roomCode, socket.id, payload.command);
       ack({ ok: true, data: null });
     } catch (error) {
       ack({ ok: false, error: failureMessage(error) });

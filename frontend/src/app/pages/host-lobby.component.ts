@@ -3,11 +3,14 @@ import { Component, effect, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import QRCode from 'qrcode';
+import { AudioService } from '../core/audio.service';
+import { HostAudioControlsComponent } from '../core/host-audio-controls.component';
 import { SocketService } from '../core/socket.service';
 
 @Component({
   standalone: true,
   template: `
+    <app-host-audio-controls />
     <section class="lobby-layout">
       <div class="panel lobby-main">
         <div class="lobby-heading">
@@ -56,6 +59,9 @@ import { SocketService } from '../core/socket.service';
           <div class="player-row">
             <span class="player-avatar">{{ player.avatar }}</span>
             <span class="player-name">{{ player.name }}</span>
+            @if (player.isVip) {
+              <span class="vip-crown" aria-label="VIP házigazda">👑</span>
+            }
             <span class="connection-dot" [class.offline]="!player.isConnected"
               [attr.aria-label]="player.isConnected ? 'Csatlakozva' : 'Kapcsolat megszakadt'"></span>
           </div>
@@ -74,7 +80,7 @@ import { SocketService } from '../core/socket.service';
       </div>
     </section>
   `,
-  imports: [FormsModule],
+  imports: [FormsModule, HostAudioControlsComponent],
 })
 export class HostLobbyComponent {
   readonly qrDataUrl = signal('');
@@ -87,7 +93,9 @@ export class HostLobbyComponent {
     private readonly http: HttpClient,
     readonly socket: SocketService,
     private readonly router: Router,
+    private readonly audio: AudioService,
   ) {
+    this.audio.setMusic('lobby');
     effect(() => {
       const status = this.socket.roomState()?.status;
       if (status === 'playing' && this.router.url !== '/host/game') {
@@ -124,7 +132,7 @@ export class HostLobbyComponent {
   get canStart(): boolean {
     const state = this.socket.roomState();
     const connectedCount = state?.players.filter((player) => player.isConnected).length ?? 0;
-    return Boolean(state && connectedCount >= 1);
+    return Boolean(state && connectedCount >= state.minPlayers);
   }
 
   async startGame(): Promise<void> {

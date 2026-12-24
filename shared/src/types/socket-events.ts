@@ -6,6 +6,8 @@ export type SocketAck<T> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
+export type GameControlCommand = 'start' | 'next-round' | 'replay';
+
 export interface ClientToServerEvents {
   'room:create': (
     payload: { gameId: string; settings: GameSettings },
@@ -23,6 +25,10 @@ export interface ClientToServerEvents {
   'room:leave': () => void;
   'room:close': () => void;
   'game:start': (ack: (result: SocketAck<null>) => void) => void;
+  'game:control': (
+    payload: { command: GameControlCommand },
+    ack: (result: SocketAck<null>) => void,
+  ) => void;
   'game:action': (payload: { action: unknown }) => void;
 }
 
